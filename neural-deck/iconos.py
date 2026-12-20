@@ -61,12 +61,6 @@ GLIFOS = {
   </g>
   <circle cx="64" cy="64" r="24" fill="none" stroke="{a}" stroke-width="8"/>
   <circle cx="64" cy="64" r="8" fill="{b}"/>""",
-    "org.local.NeuralWeb": """
-  <circle cx="64" cy="64" r="34" fill="none" stroke="{a}" stroke-width="7"/>
-  <ellipse cx="64" cy="64" rx="14" ry="34" fill="none" stroke="{b}" stroke-width="5"/>
-  <line x1="30" y1="64" x2="98" y2="64" stroke="{b}" stroke-width="5"/>
-  <line x1="36" y1="46" x2="92" y2="46" stroke="{a}" stroke-width="3"/>
-  <line x1="36" y1="82" x2="92" y2="82" stroke="{a}" stroke-width="3"/>""",
     "org.local.NeuralCVE": """
   <path d="M64 26 L96 38 V64 C96 84 82 96 64 104 C46 96 32 84 32 64 V38 Z" fill="none" stroke="{a}"
         stroke-width="7" stroke-linejoin="miter"/>

@@ -14,7 +14,7 @@ Todo es local: sin cuentas, sin nube y sin telemetría.
 | **DECK** (`app.py`) | Fondo interactivo con paneles (reloj, CPU, red, batería, apps, terminal) |
 | **DOCK**, **BAR**, panel rápido | Dock, barra superior, WiFi, Bluetooth, sonido, brillo y avisos |
 | **AJUSTES** | Red, pantalla (luz nocturna), sonido, teclado y ratón, energía, apariencia, temas |
-| **FILES** · **TERM** · **WEB** · **VISOR** | Archivos, terminal (VTE), navegador (WebKitGTK), imágenes y PDF |
+| **FILES** · **TERM** · **VISOR** | Archivos, terminal (VTE), imágenes y PDF |
 | **PAK** | Tienda de Flatpak (Flathub, instalación de usuario) |
 | **NEXO** | Pasar archivos entre equipos por la LAN o Bluetooth, cifrado de extremo a extremo |
 | **CLIP** | Historial del portapapeles (`Super+V`) |

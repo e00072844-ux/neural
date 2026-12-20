@@ -33,6 +33,11 @@ from gi.repository import Gtk, Gtk4LayerShell
 EOF
 
 echo "== NEURAL: copiando archivos a $HOME"
+# lo que ya no viene con NEURAL (copiar no borra): NEURAL//WEB se retiró en dic-2026
+for viejo in neural-deck/web.py .local/share/applications/neural-web.desktop \
+             .local/share/icons/hicolor/scalable/apps/org.local.NeuralWeb.svg; do
+  if [ -e "$HOME/$viejo" ]; then rm -f "$HOME/$viejo"; ok "quitado ~/$viejo (retirado)"; fi
+done
 poner "$AQUI/neural-deck" "$HOME/neural-deck";                    ok "~/neural-deck"
 for f in "$AQUI"/config/*; do
   n=$(basename "$f"); [ "$n" = systemd ] && continue

@@ -454,7 +454,14 @@ class App(Gtk.Application):
     def do_startup(self):
         Gtk.Application.do_startup(self)
         register_fonts()
-        Gtk.Settings.get_default().set_property("gtk-application-prefer-dark-theme", True)
+        # páginas y controles en oscuro; gtk-application-prefer-dark-theme está
+        # obsoleto desde GTK 4.20 (avisaba en cada arranque) y se deja de respaldo
+        ajustes = Gtk.Settings.get_default()
+        if hasattr(Gtk, "InterfaceColorScheme") and \
+                "gtk-interface-color-scheme" in [p.name for p in ajustes.list_properties()]:
+            ajustes.set_property("gtk-interface-color-scheme", Gtk.InterfaceColorScheme.DARK)
+        else:
+            ajustes.set_property("gtk-application-prefer-dark-theme", True)
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         CACHE_DIR.mkdir(parents=True, exist_ok=True)
         self.session = WebKit.NetworkSession.new(str(DATA_DIR), str(CACHE_DIR))

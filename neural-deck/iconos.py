@@ -9,6 +9,7 @@ Uso:  iconos.py            genera con el tema actual
       iconos.py TEMA       genera con ese tema (id de themes.js)"""
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -100,26 +101,45 @@ GLIFOS = {
   <line x1="52" y1="80" x2="76" y2="80" stroke="{b}" stroke-width="5"/>""",
 }
 
-PLANTILLA ="""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+# El brillo es un halo dibujado (las mismas líneas, más anchas y medio
+# transparentes, debajo) y no un filtro SVG: WebKit con GPU virtual (VMs con
+# virgl) no pinta NADA de lo que lleva filter=, y en la ruleta del fondo los
+# iconos salían vacíos. Así se ven igual en el fondo, en GTK y en cualquier GPU.
+MARCO = "22,4 124,4 124,106 106,124 4,124 4,22"
+PLANTILLA = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
   <defs>
-    <filter id="brillo" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="2.2" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
     <pattern id="lineas" width="4" height="4" patternUnits="userSpaceOnUse">
       <rect width="4" height="1" fill="{a}" opacity="0.07"/>
     </pattern>
   </defs>
-  <polygon points="22,4 124,4 124,106 106,124 4,124 4,22" fill="#05070a"/>
-  <polygon points="22,4 124,4 124,106 106,124 4,124 4,22" fill="url(#lineas)"/>
-  <polygon points="22,4 124,4 124,106 106,124 4,124 4,22" fill="none" stroke="{a}" stroke-width="3"
-           filter="url(#brillo)"/>
+  <polygon points="{marco}" fill="#05070a"/>
+  <polygon points="{marco}" fill="url(#lineas)"/>
+  <polygon points="{marco}" fill="none" stroke="{a}" stroke-width="10" opacity="0.12"/>
+  <polygon points="{marco}" fill="none" stroke="{a}" stroke-width="6" opacity="0.22"/>
+  <polygon points="{marco}" fill="none" stroke="{a}" stroke-width="3"/>
   <polyline points="10,32 10,10 32,10" fill="none" stroke="{b}" stroke-width="3"/>
   <polyline points="118,96 118,118 96,118" fill="none" stroke="{b}" stroke-width="3"/>
-  <g filter="url(#brillo)">{glifo}
+  <g opacity="0.13">{halo_ancho}
   </g>
+  <g opacity="0.26">{halo}
+  </g>{glifo}
 </svg>
 """
+
+
+def _halo(glifo: str, extra: int) -> str:
+    """El glifo con las líneas `extra` px más anchas y las formas rellenas con
+    un borde de su color (para que también brillen)."""
+    def ancho(m: re.Match) -> str:
+        return f'stroke-width="{int(m.group(1)) + extra}"'
+    out = re.sub(r'stroke-width="(\d+)"', ancho, glifo)
+
+    def borde(m: re.Match) -> str:
+        etiqueta, color = m.group(0), m.group(1)
+        if color == "none" or "stroke=" in etiqueta:
+            return etiqueta
+        return etiqueta.replace(f'fill="{color}"', f'fill="{color}" stroke="{color}" stroke-width="{extra}"', 1)
+    return re.sub(r'<[a-z]+[^>]*?fill="([^"]+)"[^>]*>', borde, out)
 
 
 def _hex(c) -> str:
@@ -135,7 +155,9 @@ def generar(tema: str | None = None) -> int:
     DESTINO.mkdir(parents=True, exist_ok=True)
     cambiados = 0
     for nombre, glifo in GLIFOS.items():
-        svg = PLANTILLA.replace("{glifo}", glifo.format(**colores)).format(**colores)
+        g = glifo.format(**colores)
+        svg = (PLANTILLA.replace("{glifo}", g).replace("{halo}", _halo(g, 4)).replace("{halo_ancho}", _halo(g, 8))
+               .format(marco=MARCO, **colores))
         ruta = DESTINO / f"{nombre}.svg"
         try:
             if ruta.read_text() == svg:
@@ -144,14 +166,37 @@ def generar(tema: str | None = None) -> int:
             pass
         ruta.write_text(svg)
         cambiados += 1
-    if cambiados:
-        # la fecha de la carpeta avisa a GTK de que hay iconos nuevos
-        raiz = DESTINO.parents[2]
-        if not (raiz / "index.theme").exists() and Path("/usr/share/icons/hicolor/index.theme").exists():
-            (raiz / "index.theme").write_text(Path("/usr/share/icons/hicolor/index.theme").read_text())
-        subprocess.run(["gtk-update-icon-cache", "-f", "-t", "-q", str(raiz)], stdout=subprocess.DEVNULL,
-                       stderr=subprocess.DEVNULL, check=False)
+    actualizar_cache(forzar=bool(cambiados))
     return cambiados
+
+
+def actualizar_cache(forzar: bool = False) -> None:
+    """Rehace icon-theme.cache del tema hicolor del usuario.
+
+    Si en ~/.local/share/icons/hicolor hay una caché (la dejan otros programas)
+    y no incluye los iconos NEURAL, GTK se fía de ella y los muestra como
+    «image-missing». Antes se rehacía la de ~/.local/share/icons (un nivel de
+    más) y la de hicolor se quedaba vieja: por eso también se rehace si está
+    más vieja que algún icono, aunque esta vez no haya cambiado ninguno."""
+    tema = DESTINO.parents[1]  # ~/.local/share/icons/hicolor
+    cache = tema / "icon-theme.cache"
+    if not forzar:
+        try:
+            hecha = cache.stat().st_mtime
+        except OSError:
+            return  # sin caché, GTK mira las carpetas directamente
+        if all(r.stat().st_mtime <= hecha for r in DESTINO.glob("*.svg")):
+            return
+    if not (tema / "index.theme").exists() and Path("/usr/share/icons/hicolor/index.theme").exists():
+        (tema / "index.theme").write_text(Path("/usr/share/icons/hicolor/index.theme").read_text())
+    for orden in ("gtk4-update-icon-cache", "gtk-update-icon-cache"):
+        try:
+            r = subprocess.run([orden, "-f", "-t", "-q", str(tema)], stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, check=False)
+        except FileNotFoundError:
+            continue
+        if r.returncode == 0:
+            return
 
 
 if __name__ == "__main__":

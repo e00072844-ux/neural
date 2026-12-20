@@ -144,10 +144,15 @@ button { font: inherit; color: inherit; }
 .hud-name { font-size: 22px; font-weight: 700; letter-spacing: 3px; color: var(--text); text-shadow: 0 0 10px var(--glow); }
 .hud-name b { color: var(--accent); }
 .hud-ver { font-family: "ShareTechMono", monospace; font-size: 11px; color: var(--muted); }
+/* NEURAL//BAR va arriba al centro, por encima de esta barra: el estado se
+   pega a la marca (antes iba centrado y la barra lo tapaba) y, si la pantalla
+   es estrecha, se queda en lo justo para no llegar al centro */
 .hud-status {
-  flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px;
+  flex: 1; display: flex; align-items: center; justify-content: flex-start; gap: 10px;
   font-family: "ShareTechMono", monospace; font-size: 13px; color: var(--muted); letter-spacing: 1px;
 }
+@media (max-width: 1800px) { .hud-status .hud-extra { display: none; } }
+@media (max-width: 1300px) { .hud-status { visibility: hidden; } }
 .hud-status #hud-clock { color: var(--alt); }
 .hud-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--alt); box-shadow: 0 0 8px var(--alt); }
 body.bk .hud-dot { opacity: 0.25; }

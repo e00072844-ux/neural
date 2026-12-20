@@ -18,22 +18,23 @@ gi.require_version("Gdk", "4.0")
 gi.require_version("Pango", "1.0")
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango  # noqa: E402
 
+from appinfo import DesktopAppInfo  # noqa: E402
 from estilo import MONO, PAD, SANS, Frame, css_color  # noqa: E402
 
 ICONO = 64
 COLS = 8
 
 
-def apps_instaladas() -> list[Gio.DesktopAppInfo]:
+def apps_instaladas() -> list[DesktopAppInfo]:
     out = []
     for info in Gio.AppInfo.get_all():
-        if isinstance(info, Gio.DesktopAppInfo) and info.should_show() and info.get_id():
+        if isinstance(info, DesktopAppInfo) and info.should_show() and info.get_id():
             out.append(info)
     out.sort(key=lambda i: (i.get_display_name() or i.get_id()).lower())
     return out
 
 
-def lanzar(info: Gio.DesktopAppInfo) -> bool:
+def lanzar(info: DesktopAppInfo) -> bool:
     ctx = Gdk.Display.get_default().get_app_launch_context()
     try:
         return bool(info.launch([], ctx))
@@ -216,7 +217,7 @@ class Lanzador(Gtk.Window):
             self.hijos.append(ch)
         self._marcar_fijadas()
 
-    def _tarjeta(self, info: Gio.DesktopAppInfo) -> Gtk.FlowBoxChild:
+    def _tarjeta(self, info: DesktopAppInfo) -> Gtk.FlowBoxChild:
         ch = Gtk.FlowBoxChild()
         ch.add_css_class("na-app")
         ch.info = info

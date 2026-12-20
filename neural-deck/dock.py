@@ -39,6 +39,7 @@ gi.require_version("Graphene", "1.0")
 gi.require_version("Pango", "1.0")
 from gi.repository import Gdk, Gio, GLib, GLibUnix, Graphene, Gtk, Pango  # noqa: E402
 
+from appinfo import DesktopAppInfo  # noqa: E402
 from board import CONFIG_DIR, load_board  # noqa: E402
 from estilo import (MONO, PAD, SANS, Frame, css_color, draw_icon, load_themes, register_fonts,  # noqa: E402
                     shape, snapshot_children, source)
@@ -244,17 +245,17 @@ def _save_state(state: dict) -> None:
     STATE_PATH.write_text(json.dumps(state))
 
 
-def _desktop_info(app_id: str) -> Gio.DesktopAppInfo | None:
+def _desktop_info(app_id: str) -> DesktopAppInfo | None:
     """El .desktop de un app-id de Wayland (foot, org.mozilla.firefox...)."""
     for cand in (app_id, app_id.lower()):
         try:
-            info = Gio.DesktopAppInfo.new(f"{cand}.desktop")
+            info = DesktopAppInfo.new(f"{cand}.desktop")
         except TypeError:
             info = None
         if info is not None:
             return info
     for info in Gio.AppInfo.get_all():
-        if isinstance(info, Gio.DesktopAppInfo) and (info.get_startup_wm_class() or "").lower() == app_id.lower():
+        if isinstance(info, DesktopAppInfo) and (info.get_startup_wm_class() or "").lower() == app_id.lower():
             return info
     return None
 
@@ -519,7 +520,7 @@ class DockWindow(Gtk.ApplicationWindow):
     def _pin_info(self, pid: str) -> dict | None:
         if pid not in self.pin_cache:
             try:
-                info = Gio.DesktopAppInfo.new(pid)
+                info = DesktopAppInfo.new(pid)
             except TypeError:
                 info = None
             self.pin_cache[pid] = None if info is None else {
@@ -542,7 +543,7 @@ class DockWindow(Gtk.ApplicationWindow):
 
     def _lanzar(self, app_id: str) -> bool:
         try:
-            info = Gio.DesktopAppInfo.new(app_id)
+            info = DesktopAppInfo.new(app_id)
         except TypeError:
             info = None
         return info is not None and lanzar(info)

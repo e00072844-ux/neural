@@ -29,6 +29,7 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
 import mosaico  # noqa: E402
+from appinfo import DesktopAppInfo  # noqa: E402
 import sistema  # noqa: E402
 import red  # noqa: E402
 import notif_texto  # noqa: E402
@@ -799,7 +800,7 @@ class PanelRapido(Gtk.Window):
                     return
         except Exception:  # noqa: BLE001 (sin IPC: abrirla)
             pass
-        info = Gio.DesktopAppInfo.new(f"{desktop}.desktop")
+        info = DesktopAppInfo.new(f"{desktop}.desktop")
         if info is not None:
             try:
                 info.launch([], None)

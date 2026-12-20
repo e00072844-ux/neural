@@ -13,6 +13,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, Gtk, Gdk
 
+from appinfo import DesktopAppInfo
 from board import CONFIG_DIR
 
 CONFIG_PATH = CONFIG_DIR / "dock.json"
@@ -66,7 +67,7 @@ def seed_app_ids() -> list[str]:
     return _seed_from_favorites()
 
 
-def _app_dict(app_id: str, info: Gio.DesktopAppInfo) -> dict:
+def _app_dict(app_id: str, info: DesktopAppInfo) -> dict:
     return {
         "id": app_id,
         "name": info.get_display_name() or app_id,
@@ -80,7 +81,7 @@ def resolve_apps(app_ids: list[str]) -> dict[str, dict]:
     apps = {}
     for app_id in app_ids:
         try:
-            info = Gio.DesktopAppInfo.new(app_id)
+            info = DesktopAppInfo.new(app_id)
         except TypeError:
             info = None
         if info is None:
@@ -93,7 +94,7 @@ def list_installable_apps() -> list[dict]:
     """Todas las apps instaladas con lanzador visible, para el selector."""
     apps = []
     for info in Gio.AppInfo.get_all():
-        if not isinstance(info, Gio.DesktopAppInfo):
+        if not isinstance(info, DesktopAppInfo):
             continue
         if info.get_nodisplay() or not info.should_show():
             continue
@@ -106,7 +107,7 @@ def list_installable_apps() -> list[dict]:
 
 
 def launch_app(app_id: str) -> bool:
-    info = Gio.DesktopAppInfo.new(app_id)
+    info = DesktopAppInfo.new(app_id)
     if info is None:
         return False
     try:

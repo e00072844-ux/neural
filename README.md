@@ -31,13 +31,16 @@ Todo es local: sin cuentas, sin nube y sin telemetría.
 ## Dependencias (Arch)
 
 ```sh
-sudo pacman -S --needed wayfire wf-config wlroots0.20 \
+sudo pacman -S --needed wayfire wf-config wlroots0.20 glm \
   python python-gobject python-cairo python-psutil python-cryptography python-dbus \
   gtk4 gtk4-layer-shell vte4 webkitgtk-6.0 poppler-glib graphene gdk-pixbuf2 polkit \
   foot wofi kanshi grim slurp wl-clipboard swayidle wlsunset libnotify xdg-user-dirs \
   networkmanager wireplumber udisks2 bluez bluez-utils power-profiles-daemon gnome-keyring \
-  flatpak iproute2 pacman-contrib
+  flatpak iproute2 pacman-contrib xdg-desktop-portal-gtk xdg-desktop-portal-wlr
 ```
+
+`glm` solo hace falta para compilar el plugin `neural-holo` (lo piden las cabeceras de Wayfire).
+Los dos portales son los que usa `config/xdg-desktop-portal` (ventanas de abrir/guardar y capturas).
 
 Opcionales, según lo que vayas a usar:
 

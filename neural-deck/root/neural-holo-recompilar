@@ -44,6 +44,10 @@ if ! segura "$FUENTE"; then
     exit 0
 fi
 
+# las cabeceras de Wayfire incluyen glm, que pacman no instala con wayfire
+FALTA_GLM=""
+[ -f /usr/include/glm/vec4.hpp ] || { FALTA_GLM=1; echo "falta glm (/usr/include/glm)" >> "$LOG"; }
+
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 cp "$FUENTE/neural-holo.cpp" "$FUENTE/neural-holo.xml" "$FUENTE/Makefile" "$TMP/"
@@ -57,7 +61,12 @@ if setpriv --reuid="$SIN_PRIVILEGIOS" --regid="$(id -g "$SIN_PRIVILEGIOS")" --cl
     echo "neural-holo: recompilado para la versión nueva de Wayfire ✓"
 else
     [ -f "$SO" ] && mv -f "$SO" "$SO.desactivado"
-    echo "neural-holo: NO compiló con la versión nueva. Lo desactivé para que Wayfire arranque."
+    if [ -n "$FALTA_GLM" ]; then
+        echo "neural-holo: NO compiló porque falta el paquete glm (sudo pacman -S glm y vuelve a ejecutarme)."
+        echo "             Lo desactivé para que Wayfire arranque."
+    else
+        echo "neural-holo: NO compiló con la versión nueva. Lo desactivé para que Wayfire arranque."
+    fi
     echo "             El resto de NEURAL funciona; solo falta el efecto holograma. Detalle: $LOG"
 fi
 exit 0   # nunca romper la actualización de pacman

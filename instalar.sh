@@ -66,8 +66,10 @@ else
 fi
 
 echo "== Plugin neural-holo (Wayfire)"
-if pkg-config --exists wayfire wf-config wlroots-0.20; then
+if pkg-config --exists wayfire wf-config wlroots-0.20 && [ -f /usr/include/glm/vec4.hpp ]; then
   ok "cabeceras de Wayfire presentes: root/instalar.sh lo compila e instala"
+elif pkg-config --exists wayfire wf-config wlroots-0.20; then
+  falta "falta el paquete glm (sudo pacman -S glm): sin él el plugin no compila; el escritorio va igual, sin el efecto holograma"
 else
   falta "faltan las cabeceras de wayfire / wlroots-0.20: el escritorio va igual, sin el efecto holograma"
 fi

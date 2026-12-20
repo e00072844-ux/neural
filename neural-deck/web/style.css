@@ -36,7 +36,9 @@
 :root[data-style="grid"] .r-item.is-center { background: rgba(var(--accent-rgb), 0.12); }
 :root[data-style="grid"] .segbar, :root[data-style="grid"] .core .col, :root[data-style="grid"] .w-batt .cell { background: rgba(255, 255, 255, 0.04); }
 :root[data-style="grid"] .w-batt .cell.on { background: var(--accent); }
-:root[data-style="grid"] .hud-btn, :root[data-style="grid"] .theme-chip, :root[data-style="grid"] .ptool { background: rgba(0, 0, 0, 0.6); }
+/* solo en reposo: con más especificidad que :hover / .primary / .on, les quitaba el relleno
+   (LISTO y los botones al pasar el ratón quedaban en negro y sin texto) */
+:root[data-style="grid"] :is(.hud-btn:not(.primary), .theme-chip, .ptool:not(.on):not(.armed)):not(:hover) { background: rgba(0, 0, 0, 0.6); }
 :root[data-style="grid"] #hud-bottom { background: rgba(4, 4, 6, 0.92); }
 :root[data-style="grid"] .modal-box { background: rgba(5, 5, 7, 0.97); }
 
@@ -47,7 +49,7 @@
 :root[data-plain] #hud-top, :root[data-plain] #hud-bottom, :root[data-plain] .modal-box { background: #000; box-shadow: none; }
 :root[data-plain] .modal-box { border-color: rgb(var(--accent-rgb)); }
 :root[data-plain] .panel-tab { background: #000; color: var(--text); box-shadow: inset 0 -1px 0 rgb(var(--accent-rgb)), inset 2px 0 0 rgb(var(--accent-rgb)); }
-:root[data-plain] .hud-btn, :root[data-plain] .theme-chip, :root[data-plain] .ptool { background: #000; }
+:root[data-plain] :is(.hud-btn:not(.primary), .theme-chip, .ptool:not(.on):not(.armed)):not(:hover) { background: #000; }
 :root[data-plain] .r-letter { border-color: rgb(var(--accent-rgb)); }
 
 :root[data-style="synth"] {

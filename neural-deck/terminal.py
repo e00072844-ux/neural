@@ -16,7 +16,8 @@ gi.require_version("Vte", "3.91")
 from gi.repository import Gdk, GLib, Gtk, Pango, Vte
 
 SHELL = ["/bin/bash"]
-FONT = "Source Code Pro Medium 11"
+# si falta Source Code Pro, cualquier monoespaciada (nunca una proporcional)
+FONT = "Source Code Pro,monospace Medium 11"
 SCROLLBACK = 5000
 FONT_SCALES = (0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.35, 1.5, 1.75, 2.0)
 

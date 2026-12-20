@@ -220,7 +220,7 @@ def fastfetch_config(p: dict, logo: Path) -> str:
     acc, alt, muted = _ansi(p["accent"]), _ansi(p["alt"]), _ansi(p["muted"])
     cfg = {
         "logo": {"source": str(logo), "type": "file", "color": {"1": acc, "2": alt}, "padding": {"top": 1, "right": 3}},
-        "display": {"separator": "  ", "color": {"keys": acc, "title": alt}, "key": {"width": 12}},
+        "display": {"separator": "  ", "color": {"keys": acc, "title": alt}, "key": {"width": 14}},
         "modules": [
             {"type": "title", "format": "{user-name}@{host-name} // NEURAL"},
             {"type": "custom", "format": f"\u001b[{muted}m" + "─" * 32},

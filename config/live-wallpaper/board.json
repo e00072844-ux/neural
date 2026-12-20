@@ -6,6 +6,10 @@
   "arctic",
   "vapor"
  ],
+ "screen": {
+  "w": 1920,
+  "h": 1080
+ },
  "panels": [
   {
    "id": "pmw6wmor5k",

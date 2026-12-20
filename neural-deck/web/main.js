@@ -67,12 +67,92 @@ let saveTimer = null;
 function flushSave() {
   clearTimeout(saveTimer);
   saveTimer = null;
-  const panels = state.panels.map((p) => {
-    const out = { ...p };
-    for (const k of ["x", "y", "w", "h"]) out[k] = Math.round(out[k]);
-    return out;
-  });
-  post("boardUpdate", JSON.stringify({ version: BOARD_VERSION, theme: state.theme, themes: state.themeBar, panels }));
+  // se guarda el diseño, no lo apretado o estirado para esta pantalla
+  captureDesign();
+  const panels = state.panels.map((p) => ({ ...p, ...(design.get(p.id) || geomOf(p)) }));
+  post("boardUpdate", JSON.stringify({ version: BOARD_VERSION, theme: state.theme, themes: state.themeBar,
+    screen: designScreen, panels }));
+}
+
+// ============================================================
+// Pantallas de otro tamaño
+// El tablero guarda en "screen" el tamaño de la pantalla para la que se
+// diseñó. En otra pantalla (otra resolución, una VM, un monitor externo)
+// los paneles se reparten en proporción y crecen o encogen con ella, sin
+// tocar lo guardado: al volver a la pantalla de antes todo queda como
+// estaba. Antes se recortaban a la pantalla y, al mover cualquier panel,
+// ese tablero apretado se guardaba para siempre.
+// Lo que el usuario mueve o crea pasa a ser el diseño (se convierte a la
+// pantalla de referencia).
+// ============================================================
+const design = new Map();  // id -> {x,y,w,h} en la pantalla de referencia
+const fitted = new Map();  // id -> {x,y,w,h} como se colocó en esta pantalla
+let designScreen = null;   // {w, h}
+
+const geomOf = (p) => ({ x: Math.round(p.x), y: Math.round(p.y), w: Math.round(p.w), h: Math.round(p.h) });
+const sameGeom = (a, b) => !!a && !!b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+
+function screenScale() {
+  const W = window.innerWidth, H = window.innerHeight;
+  const ref = designScreen || { w: W, h: H };
+  const sx = W / ref.w, sy = H / ref.h;
+  return { W, H, sx, sy, s: Math.min(sx, sy) };
+}
+
+// diseño -> esta pantalla: el centro de cada panel va a su sitio
+// proporcional y el tamaño se escala igual en los dos ejes
+function toScreen(g, p) {
+  const { W, H, sx, sy, s } = screenScale();
+  const [minW, minH] = MIN_SIZE[p.kind] || MIN_SIZE.info;
+  let w, h;
+  if (isRound(p)) w = h = clamp(Math.round(Math.max(g.w, g.h) * s), roundMin(p), Math.min(W, H));
+  else { w = clamp(Math.round(g.w * s), minW, W); h = clamp(Math.round(g.h * s), minH, H); }
+  let x = Math.round((g.x + g.w / 2) * sx - w / 2);
+  let y = Math.round((g.y + g.h / 2) * sy - h / 2);
+  x = clamp(x, -w + 80, W - 80);
+  y = clamp(y, 0, H - 60);
+  if (p.kind === "terminal" && y + h > H) y = Math.max(0, H - h); // su barra plegada va abajo
+  return { x, y, w, h };
+}
+
+// esta pantalla -> diseño (la inversa de toScreen)
+function toDesign(g) {
+  const { sx, sy, s } = screenScale();
+  const w = Math.round(g.w / s), h = Math.round(g.h / s);
+  return { x: Math.round((g.x + g.w / 2) / sx - w / 2), y: Math.round((g.y + g.h / 2) / sy - h / 2), w, h };
+}
+
+// lo que se movió, cambió de tamaño o se creó desde la última colocación
+function captureDesign() {
+  for (const p of state.panels) {
+    const g = geomOf(p);
+    if (!sameGeom(g, fitted.get(p.id))) {
+      design.set(p.id, toDesign(g));
+      fitted.set(p.id, g);
+    }
+  }
+  const vivos = new Set(state.panels.map((p) => p.id));
+  for (const id of [...design.keys()]) if (!vivos.has(id)) { design.delete(id); fitted.delete(id); }
+}
+
+function fitPanels() {
+  for (const p of state.panels) {
+    const g = toScreen(design.get(p.id) || geomOf(p), p);
+    Object.assign(p, g);
+    fitted.set(p.id, g);
+  }
+}
+
+// empezar un diseño nuevo con esta pantalla como referencia
+function adoptScreenAsDesign() {
+  designScreen = { w: window.innerWidth, h: window.innerHeight };
+  design.clear();
+  fitted.clear();
+  for (const p of state.panels) {
+    const g = geomOf(p);
+    design.set(p.id, g);
+    fitted.set(p.id, g);
+  }
 }
 function saveBoard() {
   clearTimeout(saveTimer);
@@ -1854,6 +1934,7 @@ function resetBoard() {
     runtime.delete(p.id);
   }
   state.panels = defaultPanels(appIds);
+  adoptScreenAsDesign();  // el diseño por defecto se arma para esta pantalla
   state.panels.forEach(createPanel);
   refreshCodes();
   syncAddTerminalButton();
@@ -2351,23 +2432,21 @@ window.__init = function ({ board, apps, seedApps }) {
   // v6: el panel de apps pasa a reactor redondo (▭ lo devuelve a la ruleta)
   const toV6 = !fresh && (board.version || 2) < 6;
   if (toV6 || fresh) for (const p of state.panels) if (p.kind === "apps" && !p.shape) squareUp(p);
-  // por si se cambio la resolucion: que ningun panel quede fuera de la pantalla
-  const W = window.innerWidth, H = window.innerHeight;
-  for (const p of state.panels) {
-    const [minW, minH] = MIN_SIZE[p.kind] || MIN_SIZE.info;
-    if (isRound(p)) { const sd = clamp(Math.max(p.w, p.h), roundMin(p), Math.min(W, H)); p.w = p.h = sd; }
-    else { p.w = clamp(p.w, minW, W); p.h = clamp(p.h, minH, H); }
-    p.x = clamp(p.x, -p.w + 80, W - 80); p.y = clamp(p.y, 0, H - 60);
-    if (p.kind === "terminal" && p.y + p.h > H) p.y = Math.max(0, H - p.h); // su barra plegada va abajo
-    if (p.kind === "apps" && !Array.isArray(p.apps)) p.apps = [];
-  }
+  // pantalla de referencia del diseño; los tableros de antes no la traen y
+  // se toma la de ahora (desde aquí, en otra pantalla se reparten en proporción)
+  const sc = board.screen;
+  const conPantalla = !fresh && sc && sc.w > 0 && sc.h > 0;
+  adoptScreenAsDesign();
+  if (conPantalla) designScreen = { w: sc.w, h: sc.h };
+  fitPanels();
+  for (const p of state.panels) if (p.kind === "apps" && !Array.isArray(p.apps)) p.apps = [];
   state.panels.forEach(createPanel);
   refreshCodes();
   syncAddTerminalButton();
   syncShapeAll();
   postTermTheme();
   tickSecond();
-  if (fresh || migrate || toV4 || toV5 || toV6) saveBoard();
+  if (fresh || migrate || toV4 || toV5 || toV6 || !conPantalla) saveBoard();
   if (state.panels.some((p) => p.kind === "apps" && p.autoAll)) post("requestAllApps", "");
 };
 
@@ -2518,7 +2597,20 @@ function rebuildBackground() {
   makeHlines();
   makeFloor();
 }
-window.addEventListener("resize", () => { makePackets(); makeFloor(); syncTerm(); });
+// al cambiar la resolución, los paneles se recolocan desde el diseño guardado
+let refitTimer = null;
+function refitPanels() {
+  refitTimer = null;
+  if (!designScreen) return;  // todavía no llegó el tablero
+  captureDesign();
+  fitPanels();
+  state.panels.forEach(applyGeometry);
+}
+window.addEventListener("resize", () => {
+  makePackets(); makeFloor(); syncTerm();
+  clearTimeout(refitTimer);
+  refitTimer = setTimeout(refitPanels, 150);
+});
 
 readColors();
 rebuildBackground();
